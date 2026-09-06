@@ -1,0 +1,7 @@
+# Source/working files we don't want in the public repo
+zTempFiles/
+
+# OS junk files
+.DS_Store
+**/.DS_Store
+Thumbs.db
