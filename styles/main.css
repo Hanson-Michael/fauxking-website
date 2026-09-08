@@ -39,6 +39,7 @@
 
   --color-accent: var(--color-teal-500);
   --color-accent-strong: var(--color-navy-500);
+  --color-accent-nopeeking: var(white);
 
   --gradient-brand: linear-gradient(135deg, var(--color-navy-700), var(--color-teal-500));
 
@@ -369,7 +370,7 @@ button, input, textarea {
   border-radius: var(--radius-sm);
 }
 
-.icon-tile.is-shaking .icon-tile-visual {
+/* .icon-tile.is-shaking .icon-tile-visual {
   animation: iconShake 0.5s ease;
 }
 
@@ -378,6 +379,32 @@ button, input, textarea {
   20%, 80% { transform: translate3d(2px, 0, 0) rotate(2deg); }
   30%, 50%, 70% { transform: translate3d(-4px, 0, 0) rotate(-3deg); }
   40%, 60% { transform: translate3d(4px, 0, 0) rotate(3deg); }
+} */
+
+.icon-tile.is-shaking .icon-tile-visual {
+  /* Set perspective on the wrapper so 3D transforms render depth */
+  perspective: 400px;
+  display: inline-block;
+}
+
+.icon-tile.is-shaking .icon-tile-visual img {
+  /* Animate the inner image for a smooth 3D twirl */
+  animation: iconTwirl 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+@keyframes iconTwirl {
+  0% {
+    transform: rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+  50% {
+    /* Halfway through: fully flipped along Y-axis, slightly tilted and scaled up */
+    transform: rotateY(360deg) rotateZ(-12deg) scale(2.5);
+  }
+  100% {
+    /* Ends at 720deg (two flips) returning flat and to original scale */
+    transform: rotateY(720deg) rotateZ(0deg) scale(1);
+  }
 }
 
 .icon-tile-note {
@@ -385,13 +412,27 @@ button, input, textarea {
   min-height: 1.1em;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--color-accent-strong);
+  color: var(--color-accent-nopeeking);
   opacity: 0;
   transition: opacity var(--transition-base);
 }
 
 .icon-tile-note.is-visible {
   opacity: 1;
+}
+
+/* Delay note reveal until halfway through the twirl */
+.icon-tile.is-shaking .icon-tile-note {
+  animation: noteReveal 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes noteReveal {
+  0%, 50% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 
 
@@ -485,7 +526,7 @@ button, input, textarea {
    9. Footer
    -------------------------------------------------------------------------- */
 .site-footer {
-  padding-block: 2.5rem;
+  padding-block: 1.5rem;
   border-top: 1px solid var(--color-border);
 }
 

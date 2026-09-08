@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gravitational Acoustic Wave Field</title>
+  <style>
+    /* Reset and fill the canvas container */
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #05050a; /* Dark void backdrop */
+      cursor: crosshair;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Minimal interface layer */
+    .sim-hud {
+      position: absolute;
+      top: 24px;
+      left: 24px;
+      color: rgba(255, 255, 255, 0.35);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      pointer-events: none;
+      font-size: 13px;
+      line-height: 1.6;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    
+    .sim-hud strong {
+      color: rgba(255, 255, 255, 0.7);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sim-hud">
+    Orbit: <strong>Move Cursor</strong> to accumulate mass<br>
+    Propagate: <strong>Click</strong> to release slow sound wave
+  </div>
+  
+  <canvas id="acousticCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('acousticCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let particles = [];
+    let soundWaves = [];
+    const mouse = { x: null, y: null, radius: 140 };
+    
+    // Performance Tweak: Adjust particle density based on screen real estate
+    const PARTICLE_COUNT = 3000; 
+
+    function init() {
+      resizeCanvas();
+      particles = [];
+      
+      // Seed particles homogeneously across the viewport
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        particles.push(new Particle(Math.random() * canvas.width, Math.random() * canvas.height));
+      }
+    }
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+    });
+
+    // Tracking spatial coordinates of the mouse
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    window.addEventListener('mouseleave', () => {
+      mouse.x = null;
+      mouse.y = null;
+    });
+
+    // Fire expanding acoustic waves with boundary-checking capabilities
+    window.addEventListener('click', (e) => {
+      createWave(e.clientX, e.clientY, 1.0, 0);
+    });
+
+    function createWave(x, y, initialLife, depth) {
+      // Caps recursive echo cycles to prevent memory leak and visual blowout
+      if (depth > 2 || initialLife <= 0.15) return;
+
+      soundWaves.push({
+        x: x,
+        y: y,
+        currentRadius: 0,
+        maxRadius: Math.max(canvas.width, canvas.height) * 1.3,
+        speed: 3.5,        // Intentionally slower velocity to visualize compression waves
+        thickness: 90,     // The spatial footprint of the sound ripple cycle
+        amplitude: 16 * initialLife, 
+        life: initialLife,
+        depth: depth,
+        // Boundary flags to ensure a wave only triggers an echo once per perimeter wall
+        reflectedLeft: false,
+        reflectedRight: false,
+        reflectedTop: false,
+        reflectedBottom: false
+      });
+    }
+
+    class Particle {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.baseX = x; // Target restoration point (medium equilibrium)
+        this.baseY = y;
+        this.vx = (Math.random() - 0.5) * 0.1; // Brownian background micro-drift
+        this.vy = (Math.random() - 0.5) * 0.1;
+        this.baseSize = Math.random() * 1.2 + 0.6; // Particulate sizing
+        this.size = this.baseSize;
+        this.color = 'rgba(100, 115, 140, 0.4)';
+      }
+
+      update() {
+        // Apply ambient physics vectors & home elastic tracking
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vx += (this.baseX - this.x) * 0.004;
+        this.vy += (this.baseY - this.y) * 0.004;
+        this.vx *= 0.93; // Environmental dampening friction
+        this.vy *= 0.93;
+
+        let totalForceX = 0;
+        let totalForceY = 0;
+        let combinedExcitation = 0;
+
+        // 1. Mouse Gravitational Well & Accretion Swirl
+        if (mouse.x !== null) {
+          const dx = mouse.x - this.x;
+          const dy = mouse.y - this.y;
+          const dist = Math.hypot(dx, dy);
+          
+          if (dist < mouse.radius && dist > 2) {
+            const force = (mouse.radius - dist) / mouse.radius;
+            const angle = Math.atan2(dy, dx);
+            
+            // Universal Gravity-like pull vector
+            const gravityForce = (force * 22) / (dist * 0.04 + 1);
+            totalForceX += Math.cos(angle) * gravityForce;
+            totalForceY += Math.sin(angle) * gravityForce;
+
+            // Perpendicular Orbit/Swirl vortex force
+            const swirlForce = force * 1.5;
+            totalForceX += -Math.sin(angle) * swirlForce;
+            totalForceY += Math.cos(angle) * swirlForce;
+            
+            // Charge the particle brightness purely due to gravitational pressure compaction
+            combinedExcitation += force * 0.4;
+          }
+        }
+
+        // 2. Sound Wave Math (Superposition / Compression & Rarefaction)
+        soundWaves.forEach(wave => {
+          const dx = this.x - wave.x;
+          const dy = this.y - wave.y;
+          const dist = Math.hypot(dx, dy);
+          
+          const deltaDist = dist - wave.currentRadius;
+          const halfThickness = wave.thickness / 2;
+
+          if (Math.abs(deltaDist) < halfThickness) {
+            const angle = Math.atan2(dy, dx);
+            const relativePos = deltaDist / halfThickness;
+            
+            // Sine mapping dictates: Push Forward (Compression), Pull Backward (Rarefaction)
+            const waveForce = Math.sin(relativePos * Math.PI) * wave.amplitude * wave.life;
+            
+            totalForceX += Math.cos(angle) * waveForce;
+            totalForceY += Math.sin(angle) * waveForce;
+
+            // Only track forward pressure waves towards the glowing visualization matrix
+            if (waveForce > 0) {
+              combinedExcitation += (waveForce / wave.amplitude) * wave.life;
+            }
+          }
+        });
+
+        // Inject final combined forces into position vector
+        this.x += totalForceX;
+        this.y += totalForceY;
+
+        // 3. Color Shifting Rules Engine
+        if (combinedExcitation > 1.25) {
+          // CONSTRUCTIVE INTERFERENCE: Wave-on-wave collision or hyper-gravity compaction
+          this.color = `rgba(255, 235, 180, ${Math.min(1.0, 0.6 + combinedExcitation * 0.2)})`;
+          this.size = this.baseSize * 1.6; // Particles expand like hot acoustic sparks
+        } else if (combinedExcitation > 0.05) {
+          // SINGLE COMPRESSION ZONE: Electric cyan wave edge
+          const g = Math.floor(110 + combinedExcitation * 145);
+          const b = Math.floor(190 + combinedExcitation * 65);
+          const alpha = 0.35 + combinedExcitation * 0.65;
+          this.color = `rgba(0, ${g}, ${b}, ${alpha})`;
+          this.size = this.baseSize;
+        } else {
+          // RAREFACTION OR STANDARD STATE: Cool dim baseline
+          this.color = 'rgba(90, 110, 145, 0.35)';
+          this.size = this.baseSize;
+        }
+      }
+
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // High performance animation frame dispatcher loop
+    function animate() {
+      // Semi-transparent clearing paint creates historical light trail decay smears
+      ctx.fillStyle = 'rgba(5, 5, 10, 0.22)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Handle acoustic timeline progression and echoing mechanics
+      for (let i = soundWaves.length - 1; i >= 0; i--) {
+        const wave = soundWaves[i];
+        wave.currentRadius += wave.speed;
+        
+        // Dissipate raw wave power smoothly over its expansion timeline
+        wave.life = (1.0 - (wave.currentRadius / wave.maxRadius)) * (1.0 - wave.depth * 0.25);
+
+        const frontLine = wave.currentRadius;
+
+        // Wall Collision Intercept Matrix
+        if (!wave.reflectedLeft && wave.x - frontLine <= 0) {
+          wave.reflectedLeft = true;
+          createWave(-wave.x, wave.y, wave.life * 0.65, wave.depth + 1);
+        }
+        if (!wave.reflectedRight && wave.x + frontLine >= canvas.width) {
+          wave.reflectedRight = true;
+          createWave(canvas.width + (canvas.width - wave.x), wave.y, wave.life * 0.65, wave.depth + 1);
+        }
+        if (!wave.reflectedTop && wave.y - frontLine <= 0) {
+          wave.reflectedTop = true;
+          createWave(wave.x, -wave.y, wave.life * 0.65, wave.depth + 1);
+        }
+        if (!wave.reflectedBottom && wave.y + frontLine >= canvas.height) {
+          wave.reflectedBottom = true;
+          createWave(wave.x, canvas.height + (canvas.height - wave.y), wave.life * 0.65, wave.depth + 1);
+        }
+
+        // Wipe dead waves from global lifecycle array
+        if (wave.currentRadius >= wave.maxRadius || wave.life <= 0) {
+          soundWaves.splice(i, 1);
+        }
+      }
+
+      // Repaint matrix frames
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    // Initialize systems and trigger background loop
+    init();
+    animate();
+  </script>
+</body>
+</html>

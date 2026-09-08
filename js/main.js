@@ -61,7 +61,7 @@ function initIconGrid() {
         clearTimeout(hideTimer);
         hideTimer = setTimeout(function () {
           note.classList.remove('is-visible');
-        }, 2000);
+        }, 3000);
       }
     });
 
@@ -104,7 +104,7 @@ function initContactForm() {
     // receive submissions, swap this block for a real request -- for
     // example, a fetch() call to a form service like Formspree, or your
     // own API endpoint -- using the values already validated above.
-    note.textContent = "Thanks! This form isn't connected to anything yet, but your info looked good. Keep it coming!";
+    note.textContent = "Thanks! This form isn't connected to anything yet, but your info looked great!";
     note.setAttribute('data-state', 'success');
     form.reset();
 
