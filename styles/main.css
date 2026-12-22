@@ -626,3 +626,6 @@ button, input, textarea {
 @media (prefers-color-scheme: dark) {
   .eyebrow { color: var(--color-teal-300); }
 }
+
+/* Honeypot: hidden from people, bots fill it in */
+.hp-field { display: none !important; }

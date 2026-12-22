@@ -100,17 +100,36 @@ function initContactForm() {
       return;
     }
 
-    // NOTE: There is no backend wired up yet. When you're ready to actually
-    // receive submissions, swap this block for a real request -- for
-    // example, a fetch() call to a form service like Formspree, or your
-    // own API endpoint -- using the values already validated above.
-    note.textContent = "Thanks! This form isn't connected to anything yet, but your info looked great!";
-    note.setAttribute('data-state', 'success');
-    form.reset();
+    var button = form.querySelector('button[type="submit"]');
+    var buttonText = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Sending\u2026';
+    note.textContent = '';
+    note.removeAttribute('data-state');
 
-    [nameField, emailField].forEach(function (field) {
-      field.removeAttribute('data-touched');
-    });
+    fetch(form.action, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+      body: new FormData(form)
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (!data.success) throw new Error(data.message || 'Submit failed');
+        note.textContent = "Thanks! You're on the list. We'll be in touch.";
+        note.setAttribute('data-state', 'success');
+        form.reset();
+        [nameField, emailField].forEach(function (field) {
+          field.removeAttribute('data-touched');
+        });
+      })
+      .catch(function () {
+        note.textContent = 'Something went wrong. Please email info@fauxkingsolutions.com.';
+        note.setAttribute('data-state', 'error');
+      })
+      .then(function () {
+        button.disabled = false;
+        button.textContent = buttonText;
+      });
   });
 }
 

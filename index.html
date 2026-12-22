@@ -143,7 +143,11 @@
           <p>Leave your info and we'll let you know the moment something's ready to hear. No spam, just the good stuff.</p>
         </div>
 
-        <form class="contact-form" id="contactForm" novalidate>
+        <form class="contact-form" id="contactForm" action="https://api.web3forms.com/submit" method="POST" novalidate>
+          <input type="hidden" name="access_key" value="5f2f314a-6edc-4f0c-9d75-8eec3ede5f9e">
+          <input type="hidden" name="subject" value="New sign-up from fauxkingsolutions.com">
+          <input type="hidden" name="from_name" value="Faux King Website">
+          <input type="checkbox" name="botcheck" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="form-row">
             <label for="name">Name</label>
             <input type="text" id="name" name="name" autocomplete="name" required>
