@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Faux King Studio Solutions -- main.js
+   Faux King Solutions -- main.js
    ==========================================================================
    Small, dependency-free behaviors for the landing page:
    1. Mobile nav toggle
